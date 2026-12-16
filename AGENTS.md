@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- AttendWise is a single TanStack Start application with role-specific route trees; shared demo state lives in `src/lib/store.tsx` and persists locally because the brief explicitly excludes a backend.
+- Reusable attendance business rules belong in `src/lib/rules.ts` with focused Vitest coverage, so UI workflows and tests apply the same thresholds and validation.

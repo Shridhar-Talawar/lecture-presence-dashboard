@@ -1,32 +1,27 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-
 import { cn } from "@/lib/utils";
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2",
-  {
-    variants: {
-      variant: {
-        default: "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
+const badgeVariants = cva("inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", {
+  variants: {
+    variant: {
+      default: "bg-secondary text-secondary-foreground",
+      success: "bg-success-soft text-success-foreground",
+      warning: "bg-warning-soft text-warning-foreground",
+      destructive: "bg-danger-soft text-destructive",
+      outline: "border border-border bg-card text-muted-foreground",
+      navy: "bg-sidebar text-sidebar-foreground",
     },
   },
-);
+  defaultVariants: { variant: "default" },
+});
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {}
-
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
+export function Badge({ className, variant, ...props }: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
-export { Badge, badgeVariants };
+export function StatusBadge({ status }: { status: string }) {
+  const normalized = status.toLowerCase();
+  const variant = ["present", "active", "online", "enrolled", "finalized", "connected"].some((s) => normalized.includes(s)) ? "success" : ["late", "review", "pending", "maintenance"].some((s) => normalized.includes(s)) ? "warning" : ["absent", "offline", "inactive", "disabled"].some((s) => normalized.includes(s)) ? "destructive" : "default";
+  return <Badge variant={variant}><span className="size-1.5 rounded-full bg-current opacity-70" />{status}</Badge>;
+}

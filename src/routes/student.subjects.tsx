@@ -1,0 +1,28 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { BookOpen, CalendarCheck2, ChevronRight, CircleAlert, TrendingUp } from "lucide-react";
+import { PageHeader, SectionHeading } from "@/components/common";
+import { Badge, StatusBadge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { subjectPerformance } from "@/lib/data";
+import { useApp } from "@/lib/store";
+import { pageMeta } from "@/lib/seo";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/student/subjects")({ head: () => ({ meta: pageMeta("Subject-wise Attendance", "Explore attendance percentages, session counts, and detailed records for each enrolled subject.") }), component: SubjectDetails });
+
+function SubjectDetails() {
+  const { attendance } = useApp();
+  const [selectedCode, setSelectedCode] = useState("CS501");
+  const selected = subjectPerformance.find((subject) => subject.code === selectedCode) ?? subjectPerformance[0];
+  if (!selected) return null;
+  const records = attendance.filter((record) => record.code === selected.code);
+  return <>
+    <PageHeader title="Subject-wise attendance" description="Understand exactly where you stand in each subject and which classes need attention." />
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">{subjectPerformance.map((subject) => <button key={subject.code} onClick={() => setSelectedCode(subject.code)} className={cn("surface-card cursor-pointer p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/40", selected.code === subject.code && "border-primary ring-2 ring-primary/10")}><div className="flex items-center justify-between"><span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-xs font-bold text-primary">{subject.code}</span>{subject.percentage >= 85 ? <TrendingUp className="size-4 text-success" /> : <CircleAlert className="size-4 text-warning" />}</div><h2 className="mt-4 line-clamp-2 min-h-10 text-sm leading-5 font-bold">{subject.name}</h2><div className="mt-5 flex items-end justify-between"><span className={cn("font-display text-3xl font-extrabold", subject.percentage < 80 ? "text-destructive" : "text-foreground")}>{subject.percentage}%</span><span className="text-xs text-muted-foreground">{subject.attended}/{subject.total}</span></div><Progress value={subject.percentage} className="mt-3" indicatorClassName={subject.percentage < 80 ? "bg-destructive" : subject.percentage >= 90 ? "bg-success" : "bg-primary"} /><div className="mt-4 flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground"><span>View details</span><ChevronRight className="size-3.5" /></div></button>)}</div>
+    <div className="mt-6 grid gap-6 xl:grid-cols-[340px_1fr]"><Card><CardHeader><Badge className="mb-2">{selected.code}</Badge><h2 className="text-xl font-bold">{selected.name}</h2><p className="text-sm text-muted-foreground">{selected.teacher}</p></CardHeader><CardContent><div className="rounded-xl bg-muted p-5 text-center"><p className={cn("font-display text-5xl font-extrabold", selected.percentage < 80 ? "text-destructive" : "text-primary")}>{selected.percentage}%</p><p className="mt-2 text-xs text-muted-foreground">Current attendance</p></div><div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-lg border p-3"><CalendarCheck2 className="size-4 text-success" /><p className="mt-2 text-xl font-bold">{selected.attended}</p><p className="text-xs text-muted-foreground">Attended</p></div><div className="rounded-lg border p-3"><BookOpen className="size-4 text-muted-foreground" /><p className="mt-2 text-xl font-bold">{selected.total - selected.attended}</p><p className="text-xs text-muted-foreground">Missed / late</p></div></div><div className={cn("mt-5 rounded-xl p-4", selected.percentage < 80 ? "bg-warning-soft" : "bg-success-soft")}><p className={cn("text-sm font-bold", selected.percentage < 80 ? "text-warning-foreground" : "text-success-foreground")}>{selected.percentage < 80 ? "Attendance needs attention" : "You’re on track"}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{selected.percentage < 80 ? `Attend the next ${Math.max(1, Math.ceil((0.8 * selected.total - selected.attended) / 0.2))} classes to move above 80%.` : `You’re ${selected.percentage - 75}% above the university’s minimum requirement.`}</p></div></CardContent></Card>
+    <Card><CardHeader><SectionHeading title={`${selected.code} attendance records`} description="Available recent sessions for the selected subject" /></CardHeader>{records.length ? <Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Time</TableHead><TableHead>Classroom</TableHead><TableHead>Marked by</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>{records.map((record) => <TableRow key={record.id}><TableCell className="font-semibold whitespace-nowrap">{new Date(`${record.date}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</TableCell><TableCell>{record.time}</TableCell><TableCell>{record.classroom}</TableCell><TableCell className="text-xs">{record.markedBy}</TableCell><TableCell><StatusBadge status={record.status} /></TableCell></TableRow>)}</TableBody></Table> : <div className="p-8 text-center text-sm text-muted-foreground">No recent demo records for this subject yet. Your overall subject totals are shown on the left.</div>}</Card></div>
+  </>;
+}
